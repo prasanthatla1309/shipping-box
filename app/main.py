@@ -1,28 +1,19 @@
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 
-from app.models import Package
-from app.packing import UnpackablePackageError, count_boxes
+from app.api.routes import router
+from app.exceptions.handlers import (
+    UnpackablePackageError,
+    handle_unpackable_package,
+)
 
-app = FastAPI(title="Shipping Box Calculator", version="1.0.0")
-
-
-@app.exception_handler(UnpackablePackageError)
-async def unpackable_package_handler(
-    request: Request, exc: UnpackablePackageError
-) -> JSONResponse:
-    return JSONResponse(
-        status_code=422,
-        content={
-            "detail": {
-                "code": "unpackable_package",
-                "message": str(exc),
-                "package_id": exc.package_id,
-            }
-        },
-    )
+app = FastAPI(title="Shipping Box Calculator")
+app.include_router(router)
 
 
-@app.post("/packages")
-def calculate_boxes(packages: list[Package]) -> dict[str, int]:
-    return {"boxes_required": count_boxes(packages)}
+app.add_exception_handler(UnpackablePackageError, handle_unpackable_package)
+
+# if __name__ == "__main__":
+#     import uvicorn
+
+#     uvicorn.run(app, port=8000)
+

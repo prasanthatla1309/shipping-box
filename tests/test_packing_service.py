@@ -1,7 +1,8 @@
 import pytest
 
-from app.models import Package
-from app.packing import UnpackablePackageError, count_boxes
+from app.exceptions.handlers import UnpackablePackageError
+from app.models.schemas import Package
+from app.services.packing_service import count_boxes
 
 
 def package(
@@ -28,10 +29,19 @@ def test_small_packages_share_box() -> None:
     assert count_boxes([package(1), package(2)]) == 1
 
 
-def test_packages_share_box_when_rotated_to_fit_a_row() -> None:
+def test_packages_share_box_in_same_row() -> None:
     packages = [
         package(1, width=100, height=10, length=10),
         package(2, width=100, height=10, length=10),
+    ]
+
+    assert count_boxes(packages) == 1
+
+
+def test_box_can_grow_to_fit_another_package_in_the_same_row() -> None:
+    packages = [
+        package(1, width=90, height=50, length=50),
+        package(2, width=90, height=50, length=50),
     ]
 
     assert count_boxes(packages) == 1
@@ -55,4 +65,9 @@ def test_dimension_limit_requires_separate_boxes() -> None:
 
 def test_package_that_exceeds_catalogue_is_reported() -> None:
     with pytest.raises(UnpackablePackageError, match="Package 7"):
-        count_boxes([package(7, width=401, height=10, length=10)])
+        count_boxes([package(7, width=301, height=10, length=10)])
+
+
+def test_package_that_only_fits_after_rotation_is_rejected() -> None:
+    with pytest.raises(UnpackablePackageError, match="Package 8"):
+        count_boxes([package(8, width=400, height=200, length=100)])
